@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>掠奪黨密碼解碼器 (The Plunderer's Cipher)</title>
+    <style>
+        :root {
+            --primary: #5c3a21; /* 皮革啡 */
+            --accent: #c43e00; /* 封蠟紅 */
+            --bg: #f4e4bc; /* 羊皮紙色 */
+            --card: #fffbf0;
+            --text: #2b1d12;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: var(--card);
+            width: 100%;
+            max-width: 600px;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(43, 29, 18, 0.15);
+            border: 1px solid #d4c5a9;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+            border-bottom: 2px solid var(--accent);
+            padding-bottom: 10px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        input[type="text"], select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+            font-family: monospace; /* 方便看密碼 */
+            background: #fff;
+        }
+
+        input[type="text"]:focus, select:focus, textarea:focus {
+            border-color: var(--accent);
+            outline: none;
+        }
+
+        .row {
+            display: flex;
+            gap: 15px;
+        }
+
+        .col {
+            flex: 1;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: #4a2e1a;
+        }
+
+        .toggle-container {
+            display: flex;
+            background: #e0d0b0;
+            padding: 5px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            border-radius: 6px;
+            font-weight: bold;
+            color: #666;
+            margin: 0; /* Override button margin */
+            background: transparent;
+        }
+
+        .toggle-btn.active {
+            background-color: var(--accent);
+            color: white;
+        }
+
+        #logic-display {
+            background-color: #e8e0d5;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            border-left: 5px solid var(--primary);
+            white-space: pre-wrap;
+        }
+
+        #result-area {
+            margin-top: 20px;
+        }
+
+        #output {
+            min-height: 80px;
+            background-color: #fff;
+        }
+
+        .highlight {
+            color: var(--accent);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🗡️ 掠奪黨密碼工具</h1>
+
+    <!-- 模式切換 -->
+    <div class="toggle-container">
+        <div class="toggle-btn active" id="btn-decrypt" onclick="setMode('decrypt')">🔓 解密 (玩家用)</div>
+        <div class="toggle-btn" id="btn-encrypt" onclick="setMode('encrypt')">🔒 加密 (DM用)</div>
+    </div>
+
+    <!-- 參數輸入 -->
+    <div class="row">
+        <div class="col">
+            <label for="sender">寄件人下款 (R)</label>
+            <input type="text" id="sender" placeholder="例如: P" maxlength="1" onkeyup="this.value = this.value.toUpperCase();">
+        </div>
+        <div class="col">
+            <label for="month">信件月份 (M)</label>
+            <select id="month">
+                <option value="1">January (1)</option>
+                <option value="2">February (2)</option>
+                <option value="3">March (3)</option>
+                <option value="4">April (4)</option>
+                <option value="5">May (5)</option>
+                <option value="6">June (6)</option>
+                <option value="7">July (7)</option>
+                <option value="8">August (8)</option>
+                <option value="9">September (9)</option>
+                <option value="10">October (10)</option>
+                <option value="11">November (11)</option>
+                <option value="12">December (12)</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- 內容輸入 -->
+    <div class="control-group" style="margin-top: 15px;">
+        <label for="input-text">輸入內容</label>
+        <textarea id="input-text" rows="4" placeholder="輸入信件內容..."></textarea>
+    </div>
+
+    <button onclick="processCipher()">執行計算</button>
+
+    <!-- 邏輯解釋區 -->
+    <div id="logic-display" style="display:none;"></div>
+
+    <!-- 結果輸出 -->
+    <div class="control-group" id="result-area">
+        <label for="output">結果</label>
+        <textarea id="output" rows="4" readonly></textarea>
+    </div>
+</div>
+
+<script>
+    let currentMode = 'decrypt'; // default
+
+    // 月份資料：名稱、首字母數值
+    const monthData = {
+        1: { name: 'January', firstCharVal: 10 }, // J=10
+        2: { name: 'February', firstCharVal: 6 },  // F=6
+        3: { name: 'March', firstCharVal: 13 },    // M=13
+        4: { name: 'April', firstCharVal: 1 },     // A=1
+        5: { name: 'May', firstCharVal: 13 },      // M=13
+        6: { name: 'June', firstCharVal: 10 },     // J=10
+        7: { name: 'July', firstCharVal: 10 },     // J=10
+        8: { name: 'August', firstCharVal: 1 },    // A=1
+        9: { name: 'September', firstCharVal: 19 },// S=19
+        10: { name: 'October', firstCharVal: 15 }, // O=15
+        11: { name: 'November', firstCharVal: 14 },// N=14
+        12: { name: 'December', firstCharVal: 4 }  // D=4
+    };
+
+    function setMode(mode) {
+        currentMode = mode;
+        document.getElementById('btn-encrypt').className = mode === 'encrypt' ? 'toggle-btn active' : 'toggle-btn';
+        document.getElementById('btn-decrypt').className = mode === 'decrypt' ? 'toggle-btn active' : 'toggle-btn';
+        document.getElementById('logic-display').style.display = 'none';
+        document.getElementById('output').value = '';
+    }
+
+    function getCharNumber(char) {
+        // A=1, B=2...
+        if (!char) return 0;
+        return char.toUpperCase().charCodeAt(0) - 64;
+    }
+
+    function shiftChar(char, shift) {
+        // shift can be positive (right) or negative (left)
+        if (!char.match(/[a-z]/i)) return char; // Non-letters stay same
+
+        const code = char.charCodeAt(0);
+        const isUpperCase = (code >= 65 && code <= 90);
+        const base = isUpperCase ? 65 : 97;
+        
+        // JavaScript % operator handles negative numbers poorly for this purpose, so we add 26
+        let newPos = (code - base + shift) % 26;
+        if (newPos < 0) newPos += 26;
+        
+        return String.fromCharCode(base + newPos);
+    }
+
+    function processCipher() {
+        const senderChar = document.getElementById('sender').value.trim();
+        const monthIndex = parseInt(document.getElementById('month').value);
+        const text = document.getElementById('input-text').value;
+
+        if (!senderChar) {
+            alert("請輸入寄件人下款 (R)！");
+            return;
+        }
+
+        // 1. 計算 R (寄件人數字)
+        const R = getCharNumber(senderChar);
+        
+        // 2. 獲取 M (月份首字母數字)
+        const monthInfo = monthData[monthIndex];
+        const M_val = monthInfo.firstCharVal;
+        
+        // 3. 計算 N (位移基準)
+        const N = R - M_val;
+        
+        // 4. 判斷基本方向 (單數=右/正, 雙數=左/負)
+        // 這裡我們定義：正向移動 (+Shift) = 向右 (A->B)
+        // 負向移動 (-Shift) = 向左 (B->A)
+        
+        let isOddMonth = (monthIndex % 2 !== 0);
+        let basicDirectionRight = isOddMonth; // 單數月基本向右
+        
+        // 5. 判斷實際加密方向
+        // 規則：
+        // N > 0: 跟隨基本方向
+        // N < 0: 反轉基本方向
+        
+        let encryptDirectionRight = basicDirectionRight;
+        if (N < 0) {
+            encryptDirectionRight = !encryptDirectionRight;
+        }
+        
+        let shiftSteps = Math.abs(N);
+        
+        // 計算最終需要的位移值 (以加密角度)
+        // 向右移 = +steps, 向左移 = -steps
+        let finalEncryptShift = encryptDirectionRight ? shiftSteps : -shiftSteps;
+        
+        // 6. 根據模式決定最終位移
+        // 如果是解密，就要反方向移
+        let actualShift = currentMode === 'encrypt' ? finalEncryptShift : -finalEncryptShift;
+
+        // 執行轉換
+        let result = text.split('').map(c => shiftChar(c, actualShift)).join('');
+        
+        document.getElementById('output').value = result;
+
+        // 顯示邏輯
+        let logicHtml = `<strong>📊 計算邏輯 (${currentMode === 'encrypt' ? '加密' : '解密'})：</strong>\n`;
+        logicHtml += `1. 寄件人(R): ${senderChar.toUpperCase()} = ${R}\n`;
+        logicHtml += `2. 月份(M): ${monthInfo.name} (第${monthIndex}月, 首字值=${M_val})\n`;
+        logicHtml += `3. N = ${R} - ${M_val} = <span class="highlight">${N}</span>\n`;
+        
+        let dirText = basicDirectionRight ? "向右 (單數月)" : "向左 (雙數月)";
+        logicHtml += `4. 基本方向: ${dirText}\n`;
+        
+        let finalDirText = encryptDirectionRight ? "向右 👉" : "向左 👈";
+        logicHtml += `5. N為${N>=0 ? '正數(保持方向)' : '負數(反轉方向)'}，加密方向為: ${finalDirText} ${shiftSteps}格\n`;
+        
+        if (currentMode === 'decrypt') {
+            let decryptDirText = encryptDirectionRight ? "向左 👈" : "向右 👉";
+            logicHtml += `6. <span class="highlight">解密需反向</span>，實際操作: ${decryptDirText} ${shiftSteps}格`;
+        } else {
+            logicHtml += `6. <span class="highlight">加密操作</span>: ${finalDirText} ${shiftSteps}格`;
+        }
+
+        document.getElementById('logic-display').style.display = 'block';
+        document.getElementById('logic-display').innerHTML = logicHtml.replace(/\n/g, '<br>');
+    }
+</script>
+
+</body>
+</html>
